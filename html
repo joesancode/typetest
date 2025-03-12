@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Typing Practice</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2ecc71;
+            --error-color: #e74c3c;
+            --bg-color: #f5f7fa;
+            --text-color: #34495e;
+            --light-gray: #ecf0f1;
+            --dark-gray: #7f8c8d;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1, h2, h3 {
+            margin-bottom: 15px;
+            color: var(--primary-color);
+        }
+        
+        .container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        
+        .difficulty-controls, .input-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        button {
+            padding: 8px 16px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        button:hover {
+            background-color: #2980b9;
+        }
+        
+        button.active {
+            background-color: var(--secondary-color);
+        }
+        
+        button:disabled {
+            background-color: var(--dark-gray);
+            cursor: not-allowed;
+        }
+        
+        .custom-text-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 80px;
+            padding: 10px;
+            border: 1px solid var(--dark-gray);
+            border-radius: 4px;
+            resize: vertical;
+        }
+        
+        .typing-area {
+            position: relative;
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        
+        .text-display {
+            font-size: 1.2rem;
+            line-height: 1.8;
+            min-height: 150px;
+            margin-bottom: 15px;
+            white-space: pre-wrap;
+        }
+        
+        .text-display span {
+            position: relative;
+        }
+        
+        .text-display .current {
+            background-color: #f1c40f33;
+            border-left: 2px solid #f1c40f;
+        }
+        
+        .text-display .correct {
+            color: var(--secondary-color);
+        }
+        
+        .text-display .incorrect {
+            color: var(--error-color);
+            text-decoration: underline;
+        }
+        
+        .input-field {
+            width: 100%;
+            padding: 10px;
+            font-size: 1.1rem;
+            border: 2px solid var(--light-gray);
+            border-radius: 4px;
+            transition: border-color 0.2s;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .stat-card {
+            background-color: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+        
+        .stat-title {
+            font-size: 0.9rem;
+            color: var(--dark-gray);
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .weak-keys {
+            margin-top: 10px;
+        }
+        
+        .key {
+            display: inline-block;
+            padding: 5px 10px;
+            margin: 3px;
+            background-color: var(--light-gray);
+            border-radius: 4px;
+            font-family: monospace;
+            font-weight: bold;
+        }
+        
+        .benchmark {
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .benchmark-bar {
+            flex-grow: 1;
+            height: 10px;
+            background-color: var(--light-gray);
+            border-radius: 5px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .benchmark-progress {
+            height: 100%;
+            background-color: var(--secondary-color);
+            transition: width 0.5s;
+        }
+        
+        .benchmark-label {
+            font-size: 0.9rem;
+            min-width: 80px;
+        }
+        
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Typing Practice</h1>
+        
+        <div class="controls">
+            <div class="difficulty-controls">
+                <span>Difficulty:</span>
+                <button id="easy" class="difficulty-btn active">Easy</button>
+                <button id="medium" class="difficulty-btn">Medium</button>
+                <button id="difficult" class="difficulty-btn">Difficult</button>
+            </div>
+            
+            <div class="input-controls">
+                <button id="reset-btn">Reset</button>
+                <button id="sample-text-btn">Use Sample Text</button>
+            </div>
+        </div>
+        
+        <div class="custom-text-container">
+            <h3>Custom Text</h3>
+            <textarea id="custom-text" placeholder="Paste your custom text here and click 'Start Practice' to begin typing..."></textarea>
+            <button id="start-practice-btn">Start Practice</button>
+        </div>
+        
+        <div class="typing-area">
+            <div id="text-display" class="text-display"></div>
+            <input type="text" id="input-field" class="input-field" placeholder="Start typing here..." autocomplete="off" disabled>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-title">Speed (WPM)</div>
+                <div id="speed" class="stat-value">0</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-title">Accuracy</div>
+                <div id="accuracy" class="stat-value">0%</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-title">Net Speed (WPM)</div>
+                <div id="net-speed" class="stat-value">0</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-title">Typos</div>
+                <div id="typos" class="stat-value">0</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-title">Weak Keys</div>
+                <div id="weak-keys" class="weak-keys">None yet</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-title">Benchmark</div>
+                <div id="benchmark-value" class="stat-value">N/A</div>
+                <div class="benchmark">
+                    <div class="benchmark-bar">
+                        <div id="benchmark-progress" class="benchmark-progress" style="width: 0%"></div>
+                    </div>
+                    <div id="benchmark-label" class="benchmark-label">Beginner</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // DOM Elements
+            const textDisplay = document.getElementById('text-display');
+            const inputField = document.getElementById('input-field');
+            const customText = document.getElementById('custom-text');
+            const startPracticeBtn = document.getElementById('start-practice-btn');
+            const resetBtn = document.getElementById('reset-btn');
+            const sampleTextBtn = document.getElementById('sample-text-btn');
+            const difficultyBtns = document.querySelectorAll('.difficulty-btn');
+            
+            // Stats elements
+            const speedElement = document.getElementById('speed');
+            const accuracyElement = document.getElementById('accuracy');
+            const netSpeedElement = document.getElementById('net-speed');
+            const typosElement = document.getElementById('typos');
+            const weakKeysElement = document.getElementById('weak-keys');
+            const benchmarkValueElement = document.getElementById('benchmark-value');
+            const benchmarkProgressElement = document.getElementById('benchmark-progress');
+            const benchmarkLabelElement = document.getElementById('benchmark-label');
+            
+            // Sample texts for different difficulty levels
+            const sampleTexts = {
+                easy: "The quick brown fox jumps over the lazy dog. Simple sentences help you practice basic typing skills. Keep your fingers on the home row keys. Type at a comfortable pace and focus on accuracy.",
+                medium: "Programming requires precision and attention to detail. Functions accept parameters and return values. Variables store data that can be modified during execution. Algorithms are step-by-step procedures for solving problems efficiently.",
+                difficult: "The synthesis of quantum algorithms leverages superposition and entanglement to achieve computational advantages. Cryptographic protocols rely on mathematical problems that are asymmetrically difficult. The complexity class of NP-complete problems remains a fundamental question in theoretical computer science."
+            };
+            
+            // State
+            let currentText = '';
+            let currentWordIndex = 0;
+            let currentCharIndex = 0;
+            let correctCharacters = 0;
+            let incorrectCharacters = 0;
+            let typingStarted = false;
+            let startTime = 0;
+            let currentDifficulty = 'easy';
+            let timerInterval;
+            let keyErrorMap = {};
+            let words = [];
+            
+            // Benchmark levels (WPM)
+            const benchmarks = [
+                { label: 'Beginner', wpm: 0 },
+                { label: 'Casual', wpm: 30 },
+                { label: 'Intermediate', wpm: 50 },
+                { label: 'Advanced', wpm: 70 },
+                { label: 'Professional', wpm: 90 },
+                { label: 'Expert', wpm: 120 }
+            ];
+            
+            // Initialize
+            resetPractice();
+            
+            // Handle difficulty selection
+            difficultyBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    difficultyBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentDifficulty = btn.id;
+                    
+                    if (sampleTextBtn.classList.contains('active')) {
+                        loadSampleText();
+                    }
+                });
+            });
+            
+            // Load sample text
+            sampleTextBtn.addEventListener('click', () => {
+                sampleTextBtn.classList.add('active');
+                loadSampleText();
+            });
+            
+            function loadSampleText() {
+                customText.value = sampleTexts[currentDifficulty];
+                startPractice();
+            }
+            
+            // Start practice with custom text
+            startPracticeBtn.addEventListener('click', startPractice);
+            
+            function startPractice() {
+                if (customText.value.trim() === '') {
+                    alert('Please enter some text for typing practice.');
+                    return;
+                }
+                
+                resetStats();
+                sampleTextBtn.classList.remove('active');
+                currentText = customText.value.trim();
+                words = currentText.split(/\s+/);
+                
+                // Prepare the text display
+                textDisplay.innerHTML = '';
+                words.forEach((word, wordIndex) => {
+                    const wordSpan = document.createElement('span');
+                    wordSpan.setAttribute('data-word-index', wordIndex);
+                    
+                    [...word].forEach((char, charIndex) => {
+                        const charSpan = document.createElement('span');
+                        charSpan.setAttribute('data-char-index', charIndex);
+                        charSpan.textContent = char;
+                        wordSpan.appendChild(charSpan);
+                    });
+                    
+                    textDisplay.appendChild(wordSpan);
+                    
+                    // Add space after word (except for the last word)
+                    if (wordIndex < words.length - 1) {
+                        const spaceSpan = document.createElement('span');
+                        spaceSpan.textContent = ' ';
+                        spaceSpan.setAttribute('data-word-index', wordIndex);
+                        spaceSpan.setAttribute('data-space', 'true');
+                        textDisplay.appendChild(spaceSpan);
+                    }
+                });
+                
+                // Highlight the first word
+                highlightCurrentWord();
+                
+                // Enable input field
+                inputField.disabled = false;
+                inputField.focus();
+                inputField.value = '';
+            }
+            
+            // Reset practice
+            resetBtn.addEventListener('click', resetPractice);
+            
+            function resetPractice() {
+                resetStats();
+                textDisplay.innerHTML = 'Press "Start Practice" to begin typing...';
+                customText.value = '';
+                inputField.disabled = true;
+                inputField.value = '';
+                
+                sampleTextBtn.classList.remove('active');
+                difficultyBtns.forEach(btn => {
+                    if (btn.id === currentDifficulty) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
+                
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+            }
+            
+            function resetStats() {
+                currentWordIndex = 0;
+                currentCharIndex = 0;
+                correctCharacters = 0;
+                incorrectCharacters = 0;
+                typingStarted = false;
+                startTime = 0;
+                keyErrorMap = {};
+                
+                updateStats(0, 0, 0);
+                weakKeysElement.textContent = 'None yet';
+                benchmarkValueElement.textContent = 'N/A';
+                benchmarkProgressElement.style.width = '0%';
+                benchmarkLabelElement.textContent = 'Beginner';
+                
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+            }
+            
+            // Handle input
+            inputField.addEventListener('input', handleInput);
+            
+            function handleInput(e) {
+                if (!typingStarted) {
+                    startTime = Date.now();
+                    typingStarted = true;
+                    
+                    if (!timerInterval) {
+                        timerInterval = setInterval(updateTimer, 1000);
+                    }
+                }
+                
+                const inputValue = e.target.value;
+                
+                // Check if current word is completed
+                if (inputValue.endsWith(' ')) {
+                    const currentWord = words[currentWordIndex];
+                    const typedWord = inputValue.trim();
+                    
+                    // Update statistics
+                    for (let i = 0; i < typedWord.length; i++) {
+                        if (i < currentWord.length) {
+                            if (typedWord[i] === currentWord[i]) {
+                                correctCharacters++;
+                            } else {
+                                incorrectCharacters++;
+                                // Track key errors
+                                if (!keyErrorMap[currentWord[i]]) {
+                                    keyErrorMap[currentWord[i]] = 0;
+                                }
+                                keyErrorMap[currentWord[i]]++;
+                            }
+                        } else {
+                            incorrectCharacters++;
+                        }
+                    }
+                    
+                    // Move to next word
+                    currentWordIndex++;
+                    currentCharIndex = 0;
+                    e.target.value = '';
+                    
+                    // Check if practice is completed
+                    if (currentWordIndex >= words.length) {
+                        finishPractice();
+                        return;
+                    }
+                    
+                    highlightCurrentWord();
+                } else {
+                    // Process character by character
+                    const currentWord = words[currentWordIndex];
+                    
+                    // Reset styling for current word
+                    const wordElements = document.querySelectorAll(`[data-word-index="${currentWordIndex}"]`);
+                    const currentWordElement = wordElements[0];
+                    
+                    if (currentWordElement) {
+                        const charElements = currentWordElement.childNodes;
+                        
+                        for (let i = 0; i < charElements.length; i++) {
+                            charElements[i].className = '';
+                        }
+                        
+                        // Apply styling based on input
+                        for (let i = 0; i < inputValue.length; i++) {
+                            if (i < charElements.length) {
+                                if (inputValue[i] === currentWord[i]) {
+                                    charElements[i].className = 'correct';
+                                } else {
+                                    charElements[i].className = 'incorrect';
+                                }
+                            }
+                        }
+                        
+                        // Highlight the current character
+                        currentCharIndex = inputValue.length;
+                        if (currentCharIndex < charElements.length) {
+                            charElements[currentCharIndex].classList.add('current');
+                        }
+                    }
+                }
+            }
+            
+            // Handle special key combinations (Ctrl+Delete or Command+Delete)
+            inputField.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Delete') {
+                    e.preventDefault();
+                    inputField.value = '';
+                }
+            });
+            
+            function highlightCurrentWord() {
+                // Remove all current highlights
+                const currentHighlights = document.querySelectorAll('.current');
+                currentHighlights.forEach(el => el.classList.remove('current'));
+                
+                // Highlight the current word
+                const wordElements = document.querySelectorAll(`[data-word-index="${currentWordIndex}"]`);
+                if (wordElements.length > 0) {
+                    const currentWordElement = wordElements[0];
+                    currentWordElement.classList.add('current');
+                    
+                    // Scroll to current word if needed
+                    const containerRect = textDisplay.getBoundingClientRect();
+                    const wordRect = currentWordElement.getBoundingClientRect();
+                    
+                    if (wordRect.top < containerRect.top || wordRect.bottom > containerRect.bottom) {
+                        currentWordElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                    
+                    // Highlight the first character
+                    if (currentWordElement.firstChild) {
+                        currentWordElement.firstChild.classList.add('current');
+                    }
+                }
+            }
+            
+            function updateTimer() {
+                if (typingStarted) {
+                    const elapsedTime = (Date.now() - startTime) / 1000 / 60; // in minutes
+                    const totalCharacters = correctCharacters + incorrectCharacters;
+                    const rawWPM = Math.round((totalCharacters / 5) / elapsedTime); // 5 chars = 1 word
+                    const accuracy = totalCharacters > 0 ? Math.round((correctCharacters / totalCharacters) * 100) : 0;
+                    const netWPM = Math.round(rawWPM * (accuracy / 100));
+                    
+                    updateStats(rawWPM, accuracy, netWPM);
+                    updateWeakKeys();
+                    updateBenchmark(netWPM);
+                }
+            }
+            
+            function updateStats(speed, accuracy, netSpeed) {
+                speedElement.textContent = speed;
+                accuracyElement.textContent = `${accuracy}%`;
+                netSpeedElement.textContent = netSpeed;
+                typosElement.textContent = incorrectCharacters;
+            }
+            
+            function updateWeakKeys() {
+                // Sort keys by error count
+                const sortedKeys = Object.entries(keyErrorMap)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 5);
+                
+                if (sortedKeys.length > 0) {
+                    weakKeysElement.innerHTML = '';
+                    sortedKeys.forEach(([key, count]) => {
+                        const keyElement = document.createElement('span');
+                        keyElement.className = 'key';
+                        keyElement.textContent = key === ' ' ? 'Space' : key;
+                        keyElement.title = `${count} errors`;
+                        weakKeysElement.appendChild(keyElement);
+                    });
+                }
+            }
+            
+            function updateBenchmark(netWPM) {
+                let benchmarkLevel = benchmarks[0].label;
+                let progressPercentage = 0;
+                
+                for (let i = benchmarks.length - 1; i >= 0; i--) {
+                    if (netWPM >= benchmarks[i].wpm) {
+                        benchmarkLevel = benchmarks[i].label;
+                        
+                        if (i < benchmarks.length - 1) {
+                            const currentMin = benchmarks[i].wpm;
+                            const nextMin = benchmarks[i + 1].wpm;
+                            progressPercentage = Math.min(100, ((netWPM - currentMin) / (nextMin - currentMin)) * 100);
+                        } else {
+                            progressPercentage = 100;
+                        }
+                        
+                        break;
+                    }
+                }
+                
+                benchmarkValueElement.textContent = netWPM;
+                benchmarkProgressElement.style.width = `${progressPercentage}%`;
+                benchmarkLabelElement.textContent = benchmarkLevel;
+            }
+            
+            function finishPractice() {
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+                
+                typingStarted = false;
+                inputField.disabled = true;
+                
+                alert('Practice completed! See your final statistics below.');
+            }
+        });
+    </script>
+</body>
+</html>
